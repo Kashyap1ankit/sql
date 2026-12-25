@@ -52,6 +52,59 @@ SELECT * FROM DEPARTMENT d WHERE EXISTS (
     SELECT 1 FROM TEACHER t WHERE t.department_id = d.id
 );
 
+-- Display students whose department_id matches ANY department ID found in the teacher table.
+SELECT * FROM STUDENT WHERE department_id = ANY (
+    SELECT department_id FROM TEACHER 
+);
+
+-- Display teachers whose salary is greater than 30,000, belong to department 1 or 2, and whose name starts with 'A'.
+
+SELECT id, full_name, salary FROM TEACHER WHERE salary > 30000 AND department_id IN (1,2) AND full_name LIKE 'A%';
+
+-- Display courses whose department ID is NOT IN the departments where teachers earn more than 50,000.
+SELECT course_name FROM COURSES c WHERE NOT EXISTS (
+    SELECT 1 FROM TEACHER t WHERE salary > 50000 AND  t.department_id  = c.department_id
+);
+
+SELECT course_name FROM COURSES WHERE department_id NOT IN(
+    SELECT department_id FROM TEACHER WHERE salary > 50000
+);
+
+-- Display students who are enrolled in courses belonging to department 1 using IN.
+
+SELECT * FROM STUDENT WHERE id IN (
+    SELECT student_id FROM ENROLLMENT WHERE course_id IN (
+        SELECT id FROM COURSES WHERE department_id =1 
+    )
+);
+
+-- optimised
+
+SELECT * FROM STUDENT s WHERE EXISTS (
+    SELECT 1  FROM ENROLLMENT e INNER JOIN COURSES c ON e.course_id = c.id WHERE s.id = e.student_id AND c.department_id = 1
+);
+
+-- Display students who are enrolled in at least one course taught by a teacher using nested EXISTS.
+
+SELECT * FROM STUDENT s WHERE EXISTS (
+    SELECT 1 FROM ENROLLMENT e WHERE e.student_id = s.id AND EXISTS (
+        SELECT 1 FROM COURSES c WHERE c.id = e.course_id AND c.tutor_id = s.mentor_id
+    )
+);
+-- Display departments that have students but no teachers using EXISTS and NOT EXIS
+
+SELECT * FROM DEPARTMENT d WHERE EXISTS (
+    SELECT 1 FROM STUDENT s WHERE s.department_id = d.id
+
+) AND NOT EXISTS (
+    SELECT 1 FROM TEACHER t WHERE t.department_id = d.id
+);
+-- Display teachers whose salary is greater than the average salary of all teachers using a subquery.
+SELECT * FROM TEACHER WHERE salary >(
+    SELECT AVG(salary) FROM TEACHER) ;
+
+    
+
 SELECT * FROM STUDENT;
 SELECT * FROM DEPARTMENT;
 SELECT * FROM TEACHER;
