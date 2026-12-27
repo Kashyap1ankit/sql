@@ -14,6 +14,9 @@ CREATE TABLE customers (
     is_active BOOLEAN DEFAULT TRUE
 );
 
+ALTER TABLE customers 
+ADD CONSTRAINT fk_order_customer FOREIGN KEY(orders) REFERENCES orders(order_id) ON DELETE CASCADE;
+
 CREATE TABLE categories (
     category_id INT PRIMARY KEY AUTO_INCREMENT,
     category_name VARCHAR(50),
@@ -30,6 +33,9 @@ CREATE TABLE products (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE products
+ADD CONSTRAINT fk_product_category_id FOREIGN KEY(category_id) REFERENCES categories(category_id)  ON DELETE CASCADE;
+
 CREATE TABLE orders (
     order_id INT PRIMARY KEY AUTO_INCREMENT,
     customer_id INT REFERENCES customers(customer_id)  ON DELETE CASCADE,
@@ -37,6 +43,9 @@ CREATE TABLE orders (
     status ENUM('pending', 'shipped', 'delivered', 'canceled'),
     total_amount DECIMAL(10,2)
 );
+
+ALTER TABLE orders
+ADD CONSTRAINT fk_customer_order_id FOREIGN KEY(customer_id) REFERENCES customers(customer_id)  ON DELETE CASCADE;
 
 CREATE TABLE order_items (
     order_item_id INT PRIMARY KEY AUTO_INCREMENT,
@@ -46,6 +55,10 @@ CREATE TABLE order_items (
     unit_price DECIMAL(10,2)
 );
 
+ALTER TABLE order_items 
+ADD CONSTRAINT fk_order_items_order_id FOREIGN KEY(order_id) REFERENCES orders(order_id) ON DELETE CASCADE,
+ADD CONSTRAINT fk_order_items_product_id FOREIGN KEY(product_id) REFERENCES products(product_id) ON DELETE CASCADE;
+
 CREATE TABLE payments (
     payment_id INT PRIMARY KEY AUTO_INCREMENT,
     order_id INT REFERENCES orders(order_id)  ON DELETE CASCADE,
@@ -53,6 +66,9 @@ CREATE TABLE payments (
     payment_method ENUM('card','upi','cod','netbanking'),
     amount DECIMAL(10,2)
 );
+
+ALTER TABLE payments 
+ADD CONSTRAINT fk_payments_order_id FOREIGN KEY(order_id) REFERENCES orders(order_id) ON DELETE CASCADE;
 
 CREATE TABLE reviews (
     review_id INT PRIMARY KEY AUTO_INCREMENT,
@@ -62,3 +78,31 @@ CREATE TABLE reviews (
     comment TEXT,
     review_date DATE
 );
+
+ALTER TABLE reviews
+ADD CONSTRAINT fk_reviews_product_id FOREIGN KEY(product_id) REFERENCES products(product_id)  ON DELETE CASCADE,
+ADD CONSTRAINT fk_reviews_customer_id FOREIGN KEY(customer_id) REFERENCES customers(customer_id)  ON DELETE CASCADE;
+
+SELECT * FROM customers;
+SELECT * FROM categories;
+SELECT * FROM reviews;
+SELECT * FROM payments;
+SELECT * FROM order_items;
+SELECT * FROM products;
+SELECT * FROM orders;
+
+-- ALTERING TABLE
+
+ALTER TABLE customers 
+ADD COLUMN orders INT ;
+
+ALTER TABLE customers
+MODIFY COLUMN is_active BOOLEAN DEFAULT TRUE;
+
+ALTER TABLE customers
+DROP FOREIGN KEY fk_order_customer, 
+DROP COLUMN orders;
+
+
+
+
