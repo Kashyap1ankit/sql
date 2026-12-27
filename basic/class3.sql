@@ -83,6 +83,9 @@ ALTER TABLE reviews
 ADD CONSTRAINT fk_reviews_product_id FOREIGN KEY(product_id) REFERENCES products(product_id)  ON DELETE CASCADE,
 ADD CONSTRAINT fk_reviews_customer_id FOREIGN KEY(customer_id) REFERENCES customers(customer_id)  ON DELETE CASCADE;
 
+ALTER TABLE customers
+MODIFY COLUMN is_active BOOLEAN DEFAULT TRUE AFTER country;
+
 SELECT * FROM customers;
 SELECT * FROM categories;
 SELECT * FROM reviews;
