@@ -94,3 +94,115 @@ VALUES
 (8, 3, 4, 'Good laptop with decent performance.', '2026-12-17 15:10:00'),
 (1, 4, 4, 'Great phone but slightly expensive.', '2026-12-18 17:00:00'),
 (6, 5, 3, 'Comfortable but expected better durability.', '2026-12-19 18:30:00');
+
+REPLACE INTO customers (customer_id,first_name,email) VALUES (1,'Ankit','ankit@gmail.com');
+INSERT IGNORE INTO customers (customer_id,first_name,email) VALUES
+ (1,'ankit','a@gmail.com'),
+ (7,'test','test@gmail.com');
+
+ UPDATE customers
+ SET last_name = 'kashyap',phone = '9871234569' , city ='patna',country ='india'
+ WHERE customer_id =1;
+
+ DELETE FROM customers
+ WHERE customer_id =7;
+
+DELETE FROM orders;
+
+ALTER TABLE orders AUTO_INCREMENT = 1;
+ALTER TABLE order_items AUTO_INCREMENT = 1;
+ALTER TABLE payments AUTO_INCREMENT = 1;
+ALTER TABLE reviews AUTO_INCREMENT = 1;
+
+SELECT customer_id,SUM(total_amount)
+FROM orders
+GROUP BY customer_id;
+
+-- Find all customers who:
+-- - Live in Patna or Delhi.
+-- - Have at least one order with status delivered.
+-- - Have an email address ending with gmail.com.
+-- Display customer ID, full name, email and city. Avoid duplicate customers.
+
+SELECT c.customer_id,c.first_name,c.last_name,c.email, c.city FROM customers c WHERE city IN ('patna','Delhi') AND c.email LIKE '%gmail.com' AND EXISTS (
+    SELECT 1 FROM orders o where o.customer_id = c.customer_id AND o.status = 'delivered'
+);
+
+-- Find products that:
+-- - Have a price greater than the average price of all products.
+-- - Have stock quantity between 10 and 50 (inclusive).
+-- - Belong to either the Electronics or Books category.
+-- Display product name, price, stock quantity and category name. Sort by price from highest to lowest.
+
+SELECT p.product_name, p.price , p.stock_quantity, p.category_id FROM products p WHERE p.price > (SELECT AVG(price) FROM products) AND p.stock_quantity BETWEEN 9 AND 51 AND EXISTS (
+    SELECT 1 FROM categories c  WHERE c.category_id = p.category_id AND c.category_name IN ('Electronics','Mobiles')
+) ORDER BY price ASC;
+
+-- Find customers who have placed at least one order but have never submitted a review.
+-- Display customer ID, full name and city.
+
+
+--this is wrong as it Find customers who have purchased at least one product that they haven't reviewed but we wan't that every product bought by him needs to be unreviewed
+SELECT c.customer_id , c.first_name , c.last_name, c.city FROM customers c WHERE EXISTS (SELECT 1 FROM orders o INNER JOIN order_items oi on o.order_id = oi.order_id WHERE o.customer_id = c.customer_id AND NOT EXISTS ( SELECT 1 FROM reviews r WHERE r.product_id = oi.product_id AND r.customer_id = c.customer_id ) ) ;
+
+--right query
+SELECT c.customer_id , c.first_name , c.last_name, c.city FROM customers c WHERE EXISTS (SELECT 1 FROM orders o INNER JOIN order_items oi on o.order_id = oi.order_id WHERE o.customer_id = c.customer_id ) AND NOT EXISTS (
+    SELECT 1 FROM orders o INNER JOIN order_items oi ON o.order_id = oi.order_id  INNER JOIN reviews r ON r.product_id = oi.product_id AND r.customer_id = c.customer_id 
+);
+
+-- Calculate the following for the entire orders table:
+-- - Total number of orders.
+-- - Total order amount.
+-- - Average order amount.
+-- - Highest order amount.
+-- - Lowest order amount.
+-- - Number of pending, shipped, delivered and canceled orders.
+
+SELECT
+    COUNT(*) AS total_orders,
+    SUM(total_amount) AS total_order_amount,
+    AVG(total_amount) AS average_order_amount,
+    MAX(total_amount) AS highest_order_amount,
+    MIN(total_amount) AS lowest_order_amount,
+
+    SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending_orders,
+    SUM(CASE WHEN status = 'shipped' THEN 1 ELSE 0 END) AS shipped_orders,
+    SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) AS delivered_orders,
+    SUM(CASE WHEN status = 'canceled' THEN 1 ELSE 0 END) AS canceled_orders
+
+FROM orders;
+
+-- Calculate the following for every customer:
+-- - Total number of orders.
+-- - Total amount spent according to their orders.
+-- - Average order value.
+-- - Highest order amount.
+-- Include customers who have never placed an order.
+
+-- Display customer name and email alongside these metrics.
+
+SELECT c.customer_id,c.first_name,c.last_name,c.email , COUNT(o.order_id),SUM(o.total_amount),AVG(o.total_amount),MAX(o.total_amount) FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id GROUP BY c.email ;
+
+-- Q7. Product, sales and category performance report
+-- Hard
+--  Multiple concepts
+
+
+-- Build a product performance report using products, categories, order_items, and reviews.
+
+-- Your report should display:
+-- 1. Product ID, product name and category name.
+-- 2. Total quantity sold.
+-- 3. Total revenue generated (quantity * unit_price).
+-- 4. Number of distinct orders in which the product was sold.
+-- 5. Number of reviews received.
+-- 6. Average, minimum and maximum review rating.
+-- 7. Category's total stock quantity.
+-- Additional requirements:
+-- - Include only products that have been sold and reviewed.
+-- - Display products satisfying at least one of these conditions:
+--   - Total quantity sold is greater than 2, revenue is greater than ₹5,000 and average rating is at least 4.
+--   - At least 2 reviews, average rating greater than 3.5 and sold in at least 2 distinct orders.
+-- - Sort by total revenue in descending order.
+-- Important: Joining order_items and reviews directly can multiply rows and inflate your aggregates. Make sure your calculations are accurate.
+
