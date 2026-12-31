@@ -206,3 +206,19 @@ SELECT c.customer_id,c.first_name,c.last_name,c.email , COUNT(o.order_id),SUM(o.
 -- - Sort by total revenue in descending order.
 -- Important: Joining order_items and reviews directly can multiply rows and inflate your aggregates. Make sure your calculations are accurate.
 
+
+
+SELECT p.product_id , p.product_name, p.category_id,c.category_name , oi.total_quantity_sold, oi.total_revenue , oi.no_of_orders_in, p.stock_quantity AS total_stock, r.total_review, r.avg_rating,r.min_rating,r.max_rating  FROM products p 
+INNER JOIN (
+    SELECT product_id, SUM(quantity) as total_quantity_sold,SUM(quantity*unit_price) as total_revenue , COUNT(DISTINCT order_id) as no_of_orders_in FROM order_items GROUP BY product_id
+) oi ON p.product_id = oi.product_id
+ INNER JOIN categories c ON p.category_id = c.category_id
+  INNER JOIN (
+    SELECT product_id, COUNT(DISTINCT review_id) as total_review, AVG(rating) as avg_rating, MAX(rating) as max_rating,MIN(rating) as min_rating FROM reviews GROUP BY product_id
+  ) r ON r.product_id = p.product_id 
+  GROUP BY p.product_id 
+  HAVING (total_quantity_sold>=2 AND total_revenue>5000 AND avg_rating> 4) OR (total_review >1 AND avg_rating >= 3.5 AND no_of_orders_in >= 1  ) 
+  ORDER BY total_revenue DESC;
+
+
+ 
